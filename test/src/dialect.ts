@@ -19,6 +19,7 @@ export default {
 		'rmwhitespace',
 		'count',
 		'rcount',
+		'ircount',
 		'get_matches',
 		'ip_in_range',
 		'ip_in_ranges',

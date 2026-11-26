@@ -65,6 +65,10 @@ export const defaultHoverInfo = new Map([
 		'Number of times string X appears in string Y (count(needle, haystack))',
 	],
 	[
+		'ircount',
+		'Number of times case-insensitive regex X appears in string Y (ircount(needle, haystack))',
+	],
+	[
 		'rcount',
 		'Number of times regex X appears in string Y (rcount(needle, haystack))',
 	],

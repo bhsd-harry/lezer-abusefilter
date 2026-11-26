@@ -1,4 +1,12 @@
 <!-- markdownlint-disable first-line-h1 line-length -->
+## 0.5.3
+
+*2026-11-27*
+
+**Added**
+
+- Default [hover tooltips](./README.md#hover-tooltips) are updated to include `ircount`
+
 ## 0.5.2
 
 *2026-11-25*
