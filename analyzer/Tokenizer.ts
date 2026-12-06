@@ -107,7 +107,16 @@ export class Tokenizer {
 			// We found a comment start. Let's find the end of the comment.
 			const commentEnd = input.indexOf('*/', commentStartRegex.lastIndex);
 			if (commentEnd === -1) {
-				throw new ParserException('Unclosed comment', offset + commentStartMatch[1]!.length, l);
+				throw new ParserException(
+					'Unclosed comment',
+					offset + commentStartMatch[1]!.length,
+					l,
+					{
+						range: [input.length, input.length],
+						insert: '*/',
+						desc: 'Close the comment',
+					},
+				);
 			}
 			offset = commentEnd + 2;
 			commentStartRegex.lastIndex = offset;
@@ -263,6 +272,15 @@ export class Tokenizer {
 		}
 
 		// If we reached the end of the input, the string is unclosed.
-		throw new ParserException('Unclosed string literal', startOffset, l);
+		throw new ParserException(
+			'Unclosed string literal',
+			startOffset,
+			l,
+			{
+				range: [input.length, input.length],
+				insert: quoteChar,
+				desc: 'Close the string',
+			},
+		);
 	}
 }

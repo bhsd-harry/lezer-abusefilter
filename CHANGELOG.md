@@ -1,11 +1,12 @@
 <!-- markdownlint-disable first-line-h1 line-length -->
-## 0.5.3
+## 0.6.0
 
-*2026-11-27*
+*2026-12-06*
 
 **Added**
 
 - Default [hover tooltips](./README.md#hover-tooltips) are updated to include `ircount`
+- The [lint source](./README.md#lint-source) now provides quick fix suggestions for unclosed comments or strings and unused `set`/`set_var` calls
 
 ## 0.5.2
 

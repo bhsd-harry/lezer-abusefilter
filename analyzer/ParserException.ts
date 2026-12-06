@@ -1,4 +1,4 @@
-import type {ParserException as ParserExceptionInterface} from './analyzer';
+import type {ParserException as ParserExceptionInterface, Suggestion} from './analyzer';
 
 /**
  * A simple class modelling a parser exception.
@@ -11,6 +11,7 @@ export class ParserException extends Error implements ParserExceptionInterface {
 		message: string,
 		public from: number,
 		public to?: number,
+		public suggestion?: Suggestion,
 		public warnings?: ParserException[],
 		public severity?: 'error' | 'warning',
 	) {

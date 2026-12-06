@@ -3,7 +3,7 @@ import {ParserException} from './ParserException.js';
 import {TokenType} from './TokenType.js';
 import {valueKeywords, conditionKeywords} from './Tokenizer.js';
 import {Token} from './Token.js';
-import type {Dialect} from './analyzer';
+import type {Dialect, Suggestion} from './analyzer';
 
 const boolOps = ['&', '|', '^'],
 	equalityOps = ['==', '===', '!=', '!==', '='],
@@ -33,7 +33,7 @@ export class Parser {
 	declare private diagnostics: ParserException[];
 
 	/** Local variables declared in the filter. */
-	private locals = new Map<string, Token>();
+	private locals = new Map<string, [Token, [number, number]?]>();
 
 	/** Local variables used in the filter. */
 	private usedLocals = new Set<string>();
@@ -56,9 +56,13 @@ export class Parser {
 		this.locals.clear();
 		this.usedLocals.clear();
 		this.doLevelEntry();
-		for (const [local, token] of this.locals) {
+		for (const [local, [token, range]] of this.locals) {
 			if (!this.usedLocals.has(local)) {
-				this.throwToken(token, 'Unused local', true, 'warning');
+				this.throwToken(token, 'Unused local', true, 'warning', range && {
+					range,
+					insert: '',
+					desc: 'Remove var declaration',
+				});
 			}
 		}
 		if (this.diagnostics.length > 0) {
@@ -175,7 +179,7 @@ export class Parser {
 			this.move();
 			if (this.is(TokenType.Operator, ':=')) {
 				this.throwInternal(current);
-				this.locals.set(current.value.toLowerCase(), current);
+				this.locals.set(current.value.toLowerCase(), [current]);
 				this.move();
 				this.doLevelSet();
 				return null;
@@ -369,20 +373,22 @@ export class Parser {
 			if (this.dialect.functions?.includes(this.current.value) === false) {
 				this.throw('Unrecognized function');
 			}
-			const {current} = this;
+			const {current, mPos} = this;
 			this.move();
 			if (this.nextIs(TokenType.Parenthesis, ')')) {
 				this.throwToken(current, 'No arguments given to function');
 				this.move();
 			} else {
-				let setFlag = current.is(TokenType.Identifier, ['set', 'set_var']);
+				let setFlag = current.is(TokenType.Identifier, ['set', 'set_var']),
+					arg: string | undefined;
 				do {
 					const thisArg = this.doLevelSemicolon();
 					if (setFlag) {
 						setFlag = false;
 						if (thisArg?.type === TokenType.StringLiteral) {
 							this.throwInternal(thisArg);
-							this.locals.set(thisArg.value.toLowerCase(), thisArg);
+							arg = thisArg.value.toLowerCase();
+							this.locals.set(arg, [thisArg]);
 						} else if (thisArg) {
 							this.throwToken(
 								thisArg,
@@ -393,6 +399,10 @@ export class Parser {
 				} while (this.is(TokenType.Comma));
 				if (!this.is(TokenType.Parenthesis, ')')) {
 					this.throwExpectedNotFound(')');
+				} else if (arg !== undefined) {
+					const prev = this.tokens[mPos - 1],
+						{start} = prev?.is(TokenType.StatementSeparator) ? prev : current;
+					this.locals.get(arg)?.push([start, this.current.end]);
 				}
 			}
 			this.move();
@@ -457,16 +467,18 @@ export class Parser {
 	 * Prepares a ParserException for the given token.
 	 * @param token
 	 * @param message
+	 * @param quiet Whether to suppress the error.
 	 * @param lower Whether to convert the token value to lowercase.
 	 * @param severity
-	 * @param quiet Whether to suppress the error.
+	 * @param suggestion A suggestion for the user to fix the error.
 	 */
 	private getException(
 		token: Token,
 		message: string,
+		quiet: boolean,
 		lower?: boolean,
 		severity?: 'error' | 'warning',
-		quiet = true,
+		suggestion?: Suggestion,
 	): ParserException {
 		const {type, value, start, end} = token,
 			v = lower ? value.toLowerCase() : value;
@@ -474,6 +486,7 @@ export class Parser {
 			`${message} ${TokenType[type]} ${v && JSON.stringify(v)}`,
 			start,
 			end,
+			suggestion,
 			quiet ? undefined : this.diagnostics,
 			severity,
 		);
@@ -485,9 +498,16 @@ export class Parser {
 	 * @param message
 	 * @param lower Whether to convert the token value to lowercase.
 	 * @param severity
+	 * @param suggestion A suggestion for the user to fix the error.
 	 */
-	private throwToken(token: Token, message: string, lower?: boolean, severity?: 'error' | 'warning'): void {
-		this.diagnostics.push(this.getException(token, message, lower, severity));
+	private throwToken(
+		token: Token,
+		message: string,
+		lower?: boolean,
+		severity?: 'error' | 'warning',
+		suggestion?: Suggestion,
+	): void {
+		this.diagnostics.push(this.getException(token, message, true, lower, severity, suggestion));
 	}
 
 	/**
@@ -500,7 +520,7 @@ export class Parser {
 	private throw(message: string, quiet: false): never;
 	private throw(message: string, quiet?: true, lower?: boolean, severity?: 'error' | 'warning'): void;
 	private throw(message: string, quiet = true, lower?: boolean, severity?: 'error' | 'warning'): void {
-		const error = this.getException(this.current, message, lower, severity, quiet);
+		const error = this.getException(this.current, message, quiet, lower, severity);
 		if (!quiet) {
 			throw error;
 		}

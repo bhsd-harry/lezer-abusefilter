@@ -16,12 +16,25 @@ export const analyzer: LintSource = ({state: {doc}}) => {
 			throw e;
 		}
 		return [...warnings, e as ParserException]
-			.map(({from, to = from, message, severity = 'error'}): Diagnostic => ({
+			.map(({from, to = from, message, severity = 'error', suggestion}): Diagnostic => ({
 				from,
 				to,
 				severity,
 				source: 'AbuseFilter analyzer',
 				message,
+				...suggestion && {
+					actions: [
+						{
+							name: suggestion.desc,
+							/** @implements */ apply(view): void {
+								const {range, insert} = suggestion;
+								view.dispatch({
+									changes: {from: range[0], to: range[1], insert},
+								});
+							},
+						},
+					],
+				},
 			}));
 	}
 	return [];
