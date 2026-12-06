@@ -278,7 +278,7 @@ export class Tokenizer {
 			l,
 			{
 				range: [input.length, input.length],
-				insert: quoteChar,
+				insert: (offset < l ? '\\' : '') + quoteChar,
 				desc: 'Close the string',
 			},
 		);

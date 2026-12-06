@@ -36,4 +36,12 @@ export class Token {
 		}
 		return typeof value === 'string' ? this.value === value : value.includes(this.value);
 	}
+
+	/**
+	 * Convenience function for checking if the token is an assignment operator.
+	 * @returns True if the token is an assignment operator.
+	 */
+	public isAssignment(): boolean {
+		return this.type === TokenType.Operator && this.value === ':=';
+	}
 }

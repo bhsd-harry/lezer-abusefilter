@@ -6,7 +6,11 @@
 **Added**
 
 - Default [hover tooltips](./README.md#hover-tooltips) are updated to include `ircount`
-- The [lint source](./README.md#lint-source) now provides quick fix suggestions for unclosed comments or strings and unused `set`/`set_var` calls
+- The [lint source](./README.md#lint-source) now provides quick fix suggestions for unclosed comments or strings and unused local variables
+
+**Fixed**
+
+- The [lint source](./README.md#lint-source) now reports more invalid first arguments of the `set` and `set_var` functions, including array literals, array elements, function calls, unary/binary/ternary expressions, `if` statements and assignments
 
 ## 0.5.2
 

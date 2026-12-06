@@ -104,7 +104,7 @@ export class Parser {
 	/**
 	 * Convenience function for checking the current token type and value.
 	 * @param type The token type to check.
-	 * @param value The token value to check. Can be a string, an array of strings or null.
+	 * @param value The token value to check. Can be a string, an array of strings or absent.
 	 * @returns True if type and value are equal. If value is an array, returns true if the token value is in the array.
 	 */
 	private is(type: TokenType, value?: string[] | string): boolean {
@@ -112,9 +112,17 @@ export class Parser {
 	}
 
 	/**
+	 * Convenience function for checking if the current token is an assignment operator.
+	 * @returns True if the current token is an assignment operator.
+	 */
+	private isAssignment(): boolean {
+		return this.current.isAssignment();
+	}
+
+	/**
 	 * Convenience function for checking the next token type and value.
 	 * @param type The token type to check.
-	 * @param value The token value to check. Can be a string, an array of strings or null.
+	 * @param value The token value to check. Can be a string, an array of strings or absent.
 	 * @returns True if type and value are equal. If value is an array, returns true if the token value is in the array.
 	 */
 	private nextIs(type: TokenType, value?: string[] | string): boolean {
@@ -175,14 +183,21 @@ export class Parser {
 			// Speculatively parse the assignment statement assuming it can
 			// potentially be an assignment, but roll back if it isn't.
 			const initialState = this.getState();
-			const {current} = this;
+			const {current, mPos} = this;
 			this.move();
-			if (this.is(TokenType.Operator, ':=')) {
+			if (this.isAssignment()) {
+				const op = this.current;
 				this.throwInternal(current);
-				this.locals.set(current.value.toLowerCase(), [current]);
 				this.move();
-				this.doLevelSet();
-				return null;
+				const next = this.doLevelSet(),
+					prev = this.tokens[mPos - 1];
+				this.locals.set(current.value.toLowerCase(), [
+					current,
+					prev?.isAssignment() || next?.isAssignment()
+						? [current.start, op.end]
+						: [(prev?.is(TokenType.StatementSeparator) ? prev : current).start, this.current.start],
+				]);
+				return op;
 			}
 			if (this.is(TokenType.SquareBracket, '[')) {
 				this.move();
@@ -197,15 +212,15 @@ export class Parser {
 					}
 				}
 				this.move();
-				if (this.is(TokenType.Operator, ':=')) {
+				if (this.isAssignment()) {
+					const op = this.current;
 					if (!this.throwInternal(current)) {
 						this.throwUndefined(current);
 					}
 					this.move();
 					this.doLevelSet();
 
-					// TODO: index could be null, but the original parser acts this way
-					return null;
+					return op;
 				}
 			}
 
@@ -219,6 +234,7 @@ export class Parser {
 	/** Handles ternary operator and if-then-else-end. */
 	private doLevelConditions(): Token | null {
 		if (this.is(TokenType.Keyword, 'if')) {
+			const {current} = this;
 			this.move();
 			this.doLevelBoolOps();
 			if (!this.is(TokenType.Keyword, 'then')) {
@@ -234,10 +250,11 @@ export class Parser {
 				this.throwExpectedNotFound('end');
 			}
 			this.move();
-			return null;
+			return current;
 		}
 		const condition = this.doLevelBoolOps();
 		if (this.is(TokenType.Operator, '?')) {
+			const {current} = this;
 			this.move();
 			this.doLevelConditions();
 			if (!this.is(TokenType.Operator, ':')) {
@@ -245,7 +262,7 @@ export class Parser {
 			}
 			this.move();
 			this.doLevelConditions();
-			return null;
+			return current;
 		}
 		return condition;
 	}
@@ -258,7 +275,7 @@ export class Parser {
 	private doLevelBinaryOps(ops: string[], method: 'doLevelCompares' | 'doLevelBoolInvert'): Token | null {
 		let leftOperand = this[method]();
 		while (this.is(TokenType.Operator, ops)) {
-			leftOperand = null;
+			leftOperand = this.current;
 			this.move();
 			this[method]();
 		}
@@ -279,7 +296,7 @@ export class Parser {
 		// orderOps. This resembles what PHP does, and allows `a < b == c` while rejecting `a < b < c`
 		let allowedOps = [...equalityOps, ...orderOps];
 		while (this.is(TokenType.Operator, allowedOps)) {
-			leftOperand = null;
+			leftOperand = this.current;
 			const disallowedOps = this.is(TokenType.Operator, equalityOps) ? equalityOps : orderOps;
 			allowedOps = allowedOps.filter(op => !disallowedOps.includes(op));
 			this.move();
@@ -297,9 +314,10 @@ export class Parser {
 	// eslint-disable-next-line @typescript-eslint/no-unused-private-class-members
 	private doLevelBoolInvert(): Token | null {
 		if (this.is(TokenType.Operator, '!')) {
+			const {current} = this;
 			this.move();
 			this.doLevelKeywordOperators();
-			return null;
+			return current;
 		}
 		return this.doLevelKeywordOperators();
 	}
@@ -308,9 +326,10 @@ export class Parser {
 	private doLevelKeywordOperators(): Token | null {
 		const leftOperand = this.doLevelUnarys();
 		if (this.is(TokenType.Keyword, this.dialect.keywords ?? [])) {
+			const {current} = this;
 			this.move();
 			this.doLevelUnarys();
-			return null;
+			return current;
 		}
 		return leftOperand;
 	}
@@ -327,7 +346,7 @@ export class Parser {
 					token = new Token(operand!.type, value + operand!.value, start, operand!.end - start);
 				return token;
 			}
-			return null;
+			return current;
 		}
 		return this.doLevelArrayElements();
 	}
@@ -336,7 +355,7 @@ export class Parser {
 	private doLevelArrayElements(): Token | null {
 		let array = this.doLevelParenthesis();
 		while (this.is(TokenType.SquareBracket, '[')) {
-			array = null;
+			array = this.current;
 			const index = this.doLevelSemicolon(); // TODO: index could be null, but the original parser acts this way
 			if (!this.is(TokenType.SquareBracket, ']')) {
 				this.throwExpectedNotFound(']');
@@ -368,7 +387,7 @@ export class Parser {
 	}
 
 	/** Handles function calls. */
-	private doLevelFunction(): Token | null {
+	private doLevelFunction(): Token {
 		if (this.is(TokenType.Identifier) && this.nextIs(TokenType.Parenthesis, '(')) {
 			if (this.dialect.functions?.includes(this.current.value) === false) {
 				this.throw('Unrecognized function');
@@ -386,9 +405,11 @@ export class Parser {
 					if (setFlag) {
 						setFlag = false;
 						if (thisArg?.type === TokenType.StringLiteral) {
-							this.throwInternal(thisArg);
-							arg = thisArg.value.toLowerCase();
-							this.locals.set(arg, [thisArg]);
+							const {value, start, end} = thisArg,
+								identifier = new Token(TokenType.Identifier, value, start, end - start);
+							this.throwInternal(identifier);
+							arg = value.toLowerCase();
+							this.locals.set(arg, [identifier]);
 						} else if (thisArg) {
 							this.throwToken(
 								thisArg,
@@ -406,13 +427,13 @@ export class Parser {
 				}
 			}
 			this.move();
-			return null;
+			return current;
 		}
 		return this.doLevelAtom();
 	}
 
 	/** Handle literals. */
-	private doLevelAtom(): Token | null {
+	private doLevelAtom(): Token {
 		const {current} = this,
 			{type, value} = current,
 			lc = value.toLowerCase();
@@ -460,7 +481,7 @@ export class Parser {
 				this.throwUnexpectedToken();
 		}
 		this.move();
-		return type === TokenType.SquareBracket ? null : current;
+		return current;
 	}
 
 	/**

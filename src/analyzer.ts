@@ -26,11 +26,13 @@ export const analyzer: LintSource = ({state: {doc}}) => {
 					actions: [
 						{
 							name: suggestion.desc,
-							/** @implements */ apply(view): void {
-								const {range, insert} = suggestion;
-								view.dispatch({
-									changes: {from: range[0], to: range[1], insert},
-								});
+							apply(view, start, end): void {
+								if (start === from && end === to) {
+									const {range, insert} = suggestion;
+									view.dispatch({
+										changes: {from: range[0], to: range[1], insert},
+									});
+								}
 							},
 						},
 					],
