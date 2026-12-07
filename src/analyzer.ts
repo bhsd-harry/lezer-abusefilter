@@ -1,7 +1,7 @@
 import {data} from './tokens.js';
 import analyze from '../analyzer/analyzer.js';
 import type {LintSource, Diagnostic} from '@codemirror/lint';
-import type {ParserException} from '../analyzer/analyzer';
+import type {ParserException} from '../analyzer/analyzer.js';
 
 /**
  * Lint source derived from [AbuseFilter analyzer](https://meta.wikimedia.org/wiki/User:Msz2001/AbuseFilter_analyzer).

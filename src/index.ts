@@ -13,7 +13,7 @@ import {updateData} from './tokens.js';
 import {autocomplete} from './complete.js';
 import {getHoverTooltip, getDefaultHoverTooltip} from './hover.js';
 import {getSignatureHelp, getDefaultSignatureHelp} from './signature.js';
-import type {Dialect} from '../analyzer/analyzer';
+import type {Dialect} from '../analyzer/analyzer.js';
 
 export {analyzer} from './analyzer.js';
 export {getHoverTooltip, getDefaultHoverTooltip, getSignatureHelp, getDefaultSignatureHelp};

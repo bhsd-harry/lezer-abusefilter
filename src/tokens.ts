@@ -11,7 +11,7 @@ import {
 } from './parser.terms.js';
 import {conditionKeywords} from '../analyzer/analyzer.js';
 import type {InputStream} from '@lezer/lr';
-import type {Dialect} from '../analyzer/analyzer';
+import type {Dialect} from '../analyzer/analyzer.js';
 
 export const data: Required<Dialect> = {
 	functions: [],
