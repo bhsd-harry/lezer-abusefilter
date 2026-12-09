@@ -1,6 +1,6 @@
 {
 	"name": "@bhsd/lezer-abusefilter",
-	"version": "0.6.1",
+	"version": "1.0.0",
 	"description": "Lezer parser for MediaWiki extension AbuseFilter",
 	"keywords": [
 		"mediawiki",
@@ -30,8 +30,9 @@
 		"prepublishOnly": "npm run build",
 		"build:analyzer": "esbuild analyzer/index.ts --charset=utf8 --target=es2024 --bundle --format=esm --outfile=analyzer/analyzer.js && gsed -i '/^\\/\\/ /d' analyzer/analyzer.js && cp analyzer/analyzer.js build/ && eslint --no-config-lookup -c eslint.dist.js --no-inline-config analyzer/analyzer.js",
 		"build:parser": "lezer-generator src/abusefilter.grammar -o src/parser.js",
-		"build:core": "tsc && cp src/parser.*js dist/ && eslint --no-config-lookup -c eslint.dist.js --no-inline-config dist/*.js",
+		"build:core": "tsc && npm run lint:dist && cp src/parser.*js dist/ && eslint --no-config-lookup -c eslint.dist.js --no-inline-config dist/*.js",
 		"build": "npm run build:parser && npm run build:analyzer && npm run build:core",
+		"lint:dist": "tsc -p tsconfig.dist.json && tsc -p tsconfig.dist.json --module nodenext",
 		"lint:ts": "tsc --noEmit && tsc -p analyzer/tsconfig.json && tsc -p test/tsconfig.json --noEmit && oxlint && eslint --cache .",
 		"lint:md": "myMarkdownlint",
 		"lint": "npm run lint:ts && npm run lint:md",
@@ -54,18 +55,18 @@
 		"@bhsd/cm-util": "^2.4.3"
 	},
 	"devDependencies": {
-		"@bhsd/code-standard": "^5.3.0",
-		"@bhsd/nodejs": "^1.4.1",
-		"@bhsd/test-util": "^3.4.0",
+		"@bhsd/code-standard": "^5.4.0",
+		"@bhsd/nodejs": "^1.5.0",
+		"@bhsd/test-util": "^3.4.2",
 		"@codemirror/autocomplete": "^6.20.4",
 		"@codemirror/language": "^6.13.1",
-		"@codemirror/lint": "^6.9.7",
+		"@codemirror/lint": "^6.9.8",
 		"@codemirror/state": "^6.7.6",
-		"@codemirror/view": "^6.44.2",
+		"@codemirror/view": "^6.44.3",
 		"@lezer/generator": "^1.8.1",
 		"esbuild": "^0.28.2",
-		"eslint": "^10.16.0",
-		"oxlint": "^1.96.0",
+		"eslint": "^10.17.0",
+		"oxlint": "^1.98.0",
 		"typescript": "^6.0.3"
 	}
 }
