@@ -6,7 +6,7 @@
 
 This repository contains [CodeMirror 6](https://codemirror.net/6/) language
 support for [MediaWiki AbuseFilter syntax](https://www.mediawiki.org/wiki/Extension:AbuseFilter/Rules_format).
-Here is an online [demo](https://bhsd-harry.github.io/codemirror-mediawiki/#Abusefilter),
+Here is an online [demo](https://bhsd-harry.github.io/codemirror-mediawiki/?from=lezer-abusefilter),
 with syntax highlighting, indentation, autocompletion, code folding, hover
 tooltips and linting.
 
