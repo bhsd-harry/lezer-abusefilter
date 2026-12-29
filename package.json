@@ -27,15 +27,15 @@
 	},
 	"scripts": {
 		"ls": "npm i --package-lock-only && npm ls --package-lock-only -a --omit=dev",
-		"prepublishOnly": "npm run build",
+		"prepublishOnly": "node --run build",
 		"build:analyzer": "esbuild analyzer/index.ts --charset=utf8 --target=es2024 --bundle --format=esm --outfile=analyzer/analyzer.js && gsed -i '/^\\/\\/ /d' analyzer/analyzer.js && cp analyzer/analyzer.js build/ && eslint --no-config-lookup -c eslint.dist.js --no-inline-config analyzer/analyzer.js",
 		"build:parser": "lezer-generator src/abusefilter.grammar -o src/parser.js",
-		"build:core": "tsc && npm run lint:dist && cp src/parser.*js dist/ && eslint --no-config-lookup -c eslint.dist.js --no-inline-config dist/*.js",
-		"build": "npm run build:parser && npm run build:analyzer && npm run build:core",
+		"build:core": "tsc && node --run lint:dist && cp src/parser.*js dist/ && eslint --no-config-lookup -c eslint.dist.js --no-inline-config dist/*.js",
+		"build": "node --run build:parser && node --run build:analyzer && node --run build:core",
 		"lint:dist": "tsc -p tsconfig.dist.json && tsc -p tsconfig.dist.json --module nodenext",
 		"lint:ts": "tsc --noEmit && tsc -p analyzer/tsconfig.json && tsc -p test/tsconfig.json --noEmit && oxlint && eslint --cache .",
 		"lint:md": "myMarkdownlint",
-		"lint": "npm run lint:ts && npm run lint:md",
+		"lint": "node --run lint:ts && node --run lint:md",
 		"migrate": "oxlint-migrate",
 		"test": "rm -rf test/dist/; tsc -p test/tsconfig.json && testUtil test/dist/test.js test/dist/*.test.js",
 		"test:real": "node test/dist/real.js"
@@ -55,7 +55,7 @@
 		"@bhsd/cm-util": "^2.4.3"
 	},
 	"devDependencies": {
-		"@bhsd/code-standard": "^5.4.0",
+		"@bhsd/code-standard": "^5.5.0",
 		"@bhsd/nodejs": "^1.5.0",
 		"@bhsd/test-util": "^3.4.2",
 		"@codemirror/autocomplete": "^6.20.4",
@@ -66,7 +66,7 @@
 		"@lezer/generator": "^1.8.1",
 		"esbuild": "^0.28.2",
 		"eslint": "^10.17.0",
-		"oxlint": "^1.98.0",
+		"oxlint": "^1.99.0",
 		"typescript": "^6.0.3"
 	}
 }
